@@ -22,8 +22,25 @@ import Footer from './components/Footer';
 import { RfpFormWizard } from './components/RfpFormWizard';
 import VideoModal from './components/VideoModal';
 import LegalModal, { LegalTab } from './components/LegalModal';
+import LegalPage from './components/LegalPage';
 import MerciPage from './components/MerciPage';
 import { getPaddle } from './lib/paddle';
+
+function resolveLegalPathTab(pathname: string): LegalTab | null {
+  const clean = pathname.toLowerCase().replace(/\/+$/, '');
+  if (clean === '/terms' || clean === '/cgv' || clean === '/cgu' || clean === '/conditions') return 'cgv';
+  if (clean === '/privacy' || clean === '/confidentialite' || clean === '/rgpd') return 'confidentialite';
+  if (clean === '/refund' || clean === '/remboursement' || clean === '/retractation') return 'refund';
+  if (clean === '/mentions' || clean === '/mentions-legales' || clean === '/legal') return 'mentions';
+  return null;
+}
+
+const LEGAL_TAB_PATHS: Record<LegalTab, string> = {
+  cgv: '/terms',
+  confidentialite: '/privacy',
+  refund: '/refund',
+  mentions: '/mentions'
+};
 
 export default function App() {
   const [urlLocation, setUrlLocation] = useState(() => ({
@@ -52,10 +69,17 @@ export default function App() {
       // Handle direct hash navigation to legal sections
       if (currentHash === '#mentions' || currentHash === '#mentions-legales') {
         setLegalModalState({ isOpen: true, tab: 'mentions' });
-      } else if (currentHash === '#cgv' || currentHash === '#cgv-cgu') {
+      } else if (currentHash === '#terms' || currentHash === '#cgv' || currentHash === '#cgv-cgu') {
         setLegalModalState({ isOpen: true, tab: 'cgv' });
-      } else if (currentHash === '#confidentialite' || currentHash === '#rgpd' || currentHash === '#politique-de-confidentialite') {
+      } else if (
+        currentHash === '#privacy' ||
+        currentHash === '#confidentialite' ||
+        currentHash === '#rgpd' ||
+        currentHash === '#politique-de-confidentialite'
+      ) {
         setLegalModalState({ isOpen: true, tab: 'confidentialite' });
+      } else if (currentHash === '#refund' || currentHash === '#remboursement' || currentHash === '#retractation') {
+        setLegalModalState({ isOpen: true, tab: 'refund' });
       } else if (currentHash === '#legal' || currentHash === '#pack-juridique') {
         setLegalModalState({ isOpen: true, tab: 'cgv' });
       }
@@ -93,6 +117,24 @@ export default function App() {
       tab
     });
   };
+
+  const handleSelectLegalPageTab = (tab: LegalTab) => {
+    const nextPath = LEGAL_TAB_PATHS[tab];
+    window.history.pushState({}, '', nextPath);
+    setUrlLocation({ pathname: nextPath, hash: '' });
+  };
+
+  // Render dedicated standalone Legal Page for Paddle verification (/terms, /privacy, /refund, /mentions)
+  const directLegalTab = resolveLegalPathTab(urlLocation.pathname);
+  if (directLegalTab) {
+    return (
+      <LegalPage
+        activeTab={directLegalTab}
+        onSelectTab={handleSelectLegalPageTab}
+        onGoHome={handleGoHome}
+      />
+    );
+  }
 
   // Render Confirmation / Merci Page if URL is /confirmation, /merci, or #merci
   const isMerci =
