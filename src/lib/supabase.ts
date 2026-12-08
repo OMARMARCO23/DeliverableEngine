@@ -2,8 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 
 const envMeta = (import.meta as unknown as { env?: Record<string, string> }).env;
 
-const supabaseUrl = envMeta?.VITE_SUPABASE_URL || '';
-const supabaseAnonKey = envMeta?.VITE_SUPABASE_ANON_KEY || '';
+const supabaseUrl = String(envMeta?.VITE_SUPABASE_URL || '').trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+const supabaseAnonKey = String(envMeta?.VITE_SUPABASE_ANON_KEY || '').trim().replace(/^["']|["']$/g, '');
 
 export const supabase = (supabaseUrl && supabaseAnonKey)
   ? createClient(supabaseUrl, supabaseAnonKey)
