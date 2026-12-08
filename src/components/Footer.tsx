@@ -133,31 +133,64 @@ export default function Footer({ onOpenGenerate, onOpenLegal }: FooterProps) {
             </h4>
             <ul className="space-y-2 text-xs text-slate-400 font-sans">
               <li>
-                <button
-                  onClick={() => onOpenLegal && onOpenLegal('cgv')}
+                <a
+                  href="/terms"
+                  onClick={(e) => {
+                    if (onOpenLegal) {
+                      e.preventDefault();
+                      onOpenLegal('cgv');
+                    }
+                  }}
                   className="hover:text-white transition-colors cursor-pointer text-left flex items-center gap-1.5"
                 >
                   <FileText className="h-3 w-3 text-[#B8935A]" />
-                  Conditions Générales (CGV / CGU)
-                </button>
+                  Conditions Générales (Terms of Service)
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => onOpenLegal && onOpenLegal('mentions')}
-                  className="hover:text-white transition-colors cursor-pointer text-left flex items-center gap-1.5"
-                >
-                  <Building className="h-3 w-3 text-[#B8935A]" />
-                  1. Mentions Légales (LCEN)
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => onOpenLegal && onOpenLegal('confidentialite')}
+                <a
+                  href="/privacy"
+                  onClick={(e) => {
+                    if (onOpenLegal) {
+                      e.preventDefault();
+                      onOpenLegal('confidentialite');
+                    }
+                  }}
                   className="hover:text-white transition-colors cursor-pointer text-left flex items-center gap-1.5"
                 >
                   <Lock className="h-3 w-3 text-[#B8935A]" />
-                  3. Politique de Confidentialité (RGPD)
-                </button>
+                  Politique de Confidentialité (Privacy Policy)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/refund"
+                  onClick={(e) => {
+                    if (onOpenLegal) {
+                      e.preventDefault();
+                      onOpenLegal('refund');
+                    }
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer text-left flex items-center gap-1.5"
+                >
+                  <Scale className="h-3 w-3 text-[#B8935A]" />
+                  Politique de Remboursement (Refund Policy)
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/mentions"
+                  onClick={(e) => {
+                    if (onOpenLegal) {
+                      e.preventDefault();
+                      onOpenLegal('mentions');
+                    }
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer text-left flex items-center gap-1.5"
+                >
+                  <Building className="h-3 w-3 text-[#B8935A]" />
+                  Mentions Légales (LCEN)
+                </a>
               </li>
               <li>
                 <span className="text-[11px] text-slate-500 block pt-1 leading-relaxed">
