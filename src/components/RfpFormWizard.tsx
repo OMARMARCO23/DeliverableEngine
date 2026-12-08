@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { supabase } from '../lib/supabase';
+import { getPaddle } from '../lib/paddle';
 import {
   X,
   FileText,
@@ -99,7 +99,7 @@ const STEPS = [
   { step: 2, title: 'Cabinet', short: 'Profil' },
   { step: 3, title: 'Grille TJM', short: 'Tarifs' },
   { step: 4, title: 'Équipe', short: 'Équipe' },
-  { step: 5, title: 'Validation', short: '19 €' }
+  { step: 5, title: 'Validation', short: '29 € HT' }
 ];
 
 export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: RfpFormWizardProps) {
@@ -316,12 +316,9 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
   };
 
   // ═══════════════════════════════════════════════════
-  // FONCTION : Vérifier le périmètre via n8n puis redirection Gumroad
-  // Le workflow n8n vérifie l'éligibilité et renvoie checkout_url.
-  // Si HORS_PERIMETRE → Bloquer et retourner au formulaire (Étape 1).
-  // Si OK → Redirection immédiate vers Gumroad pour le paiement.
+  // FONCTION : Vérifier le périmètre, créer le dossier & ouvrir Paddle Checkout
   // ═══════════════════════════════════════════════════
-  async function verifierEtPayer() {
+  async function handleCommanderDossier() {
     if (!formData.email.trim() || !formData.email.includes('@')) {
       setStepError("Veuillez renseigner une adresse email valide pour recevoir votre dossier.");
       return;
@@ -333,7 +330,7 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
     }
 
     setStepError(null);
-    setVerificationStatusMessage("⏳ Vérification de l'éligibilité du dossier et préparation de l'accès sécurisé...");
+    setVerificationStatusMessage("⏳ Vérification du périmètre et préparation sécurisée du dossier...");
     setIsSubmitting(true);
 
     // Extraction robuste du texte RFP
@@ -342,7 +339,7 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
       ? formData.rfp_text.trim()
       : (domTextarea?.value?.trim() || '');
 
-    // Sauvegarde immédiate dans localStorage pour assurer la persistance après paiement
+    // Sauvegarde immédiate dans localStorage pour persistance sur /confirmation
     try {
       localStorage.setItem('rfp_latest_data', JSON.stringify({
         ...formData,
@@ -355,197 +352,129 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
       console.warn('LocalStorage save notice:', e);
     }
 
+    const parseTjm = (val: string) => {
+      const cleaned = String(val || '').replace(/[^\d.,]/g, '').replace(',', '.');
+      const num = Number(cleaned);
+      return Number.isFinite(num) && num > 0 ? num : null;
+    };
+
     try {
-      // 1. Détermination de l'URL du Webhook n8n (production Cloudflare par défaut)
-      const primaryUrl =
-        (import.meta as any).env?.VITE_N8N_WEBHOOK1_URL ||
-        (import.meta as any).env?.VITE_INTAKE_WEBHOOK_URL ||
-        'https://limeade-spiffy-uneasily.ngrok-free.dev/webhook/form-rfp';
+      // 1. Vérification du périmètre côté serveur (anti BTP / Fournitures)
+      const perimRes = await fetch('/api/check-perimeter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rfp_text: rfpText })
+      });
 
-      const fallbackUrl =
-        (import.meta as any).env?.VITE_N8N_DELIVERABLE_WEBHOOK_URL ||
-        'https://limeade-spiffy-uneasily.ngrok-free.dev/webhook/deliverable-engine-rfp';
+      if (perimRes.ok) {
+        const perimData = await perimRes.json().catch(() => ({}));
+        if (perimData.status === 'HORS_PERIMETRE' || perimData.status === 'REJET' || perimData.eligible === false) {
+          setIsSubmitting(false);
+          setVerificationStatusMessage(null);
+          const motif = perimData.raison || perimData.message || "Cet appel d'offres ne relève pas de notre périmètre pris en charge (AMO, SAD, Conseil).";
 
-      const payload = {
-        rfp_text: rfpText,
-        cabinet_nom: formData.client_name || '',
-        cabinet_email: formData.email || '',
-        type_procedure: formData.marketType || '',
-        juridiction: formData.country || 'FR',
-        formData: {
-          ...formData,
-          rfp_text: rfpText
+          setPerimeterRejection({
+            raison: motif,
+            categoriesAcceptees: [
+              "Marchés Publics MAPA & Prestations intellectuelles",
+              "AMO & Conseil stratégique",
+              "Candidatures SAD (référencement)",
+              "Propositions conseil privé"
+            ]
+          });
+
+          setStepError(`⚠️ Consultation hors périmètre : ${motif}`);
+          setCurrentStep(1);
+
+          setTimeout(() => {
+            const textarea = document.getElementById('rfp-text');
+            if (textarea) {
+              textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              textarea.focus();
+            }
+          }, 120);
+          return;
         }
+      }
+
+      // A. Envoi des données au backend pour créer le dossier en attente de paiement
+      const checkoutPayload = {
+        email: formData.email.trim(),
+        cahier_des_charges: rfpText,
+        nom_cabinet: formData.client_name,
+        type_procedure: formData.marketType || 'MAPA',
+        positionnement: formData.positioning,
+        objectif_strategique: formData.objective === 'autre' ? formData.other_objective : formData.objective,
+        mentions_admin: JSON.stringify(formData.advancedOptions || {}),
+        tjm_directeur: parseTjm(formData.tjmRates.missionDirector),
+        tjm_senior: parseTjm(formData.tjmRates.seniorConsultant),
+        tjm_consultant: parseTjm(formData.tjmRates.functionalConsultant),
+        tjm_data_ia: parseTjm(formData.tjmRates.dataExpert),
+        tjm_cyber: parseTjm(formData.tjmRates.cyberExpert),
+        tjm_change: parseTjm(formData.tjmRates.changeManagementExpert),
+        profils_equipe: formData.teamMembers,
+        references_clients: formData.references,
+        juridiction: formData.country || 'FR'
       };
 
-      let response: Response | null = null;
-      let responseBody = '';
+      const response = await fetch('/api/create-dossier-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(checkoutPayload)
+      });
 
-      try {
-        response = await fetch(primaryUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-      } catch (err) {
-        console.warn(`Tentative échouée sur ${primaryUrl}, tentative sur fallback ${fallbackUrl}:`, err);
-        try {
-          response = await fetch(fallbackUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-        } catch (errFallback) {
-          console.warn("Échec sur les deux URLs de webhook distants:", errFallback);
-        }
-      }
-
-      // Si le webhook renvoie 404 (non actif en test), tenter le second endpoint
-      if (response && response.status === 404 && primaryUrl !== fallbackUrl) {
-        try {
-          const secondAttempt = await fetch(fallbackUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (secondAttempt.ok) {
-            response = secondAttempt;
-          }
-        } catch {
-          // Conserver la réponse initiale
-        }
-      }
-
-      let result: any = {};
-      
-      if (response && response.ok) {
-        responseBody = await response.text().catch(() => '{}');
-        try {
-          result = responseBody ? JSON.parse(responseBody) : {};
-        } catch {
-          result = {};
-        }
-      } else {
-        console.warn(
-          "Webhook de vérification n8n non joignable (tunnel Cloudflare déconnecté ou URL expirée). " +
-          "Bascule automatique vers le paiement Gumroad pour garantir la commande du client."
-        );
-      }
-
-      // 2. SI HORS PÉRIMÈTRE (reçu explicitement de n8n) → BLOQUER ET RETOURNER AU FORMULAIRE (ÉTAPE 1)
-      const isHorsPerimetre =
-        result.status === "HORS_PERIMETRE" ||
-        result.status === "REJET" ||
-        result.eligible === false;
-
-      if (isHorsPerimetre) {
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) {
         setIsSubmitting(false);
         setVerificationStatusMessage(null);
-
-        const motif = result.raison || result.message || "Cet appel d'offres ne relève pas de notre périmètre pris en charge (AMO, SAD, Conseil).";
-        
-        setPerimeterRejection({
-          raison: motif,
-          categoriesAcceptees: result.perimetre_accepte || [
-            "Marchés Publics MAPA & Prestations intellectuelles",
-            "AMO & Conseil stratégique",
-            "Candidatures SAD (référencement)",
-            "Propositions conseil privé"
-          ]
-        });
-
-        setStepError(`⚠️ Consultation hors périmètre : ${motif}`);
-        setCurrentStep(1);
-
-        setTimeout(() => {
-          const textarea = document.getElementById('rfp-text');
-          if (textarea) {
-            textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            textarea.focus();
-          }
-        }, 120);
-
+        setStepError(`Erreur: ${result.error || "Impossible de préparer le dossier."}`);
         return;
       }
 
-      // 3. SI ÉLIGIBLE OU FALLBACK DIRECT : GÉNÉRATION DE L'ORDER_ID ET REDIRECTION VERS GUMROAD
-      let exactOrderId = result.order_id || result.id || result.rfp_id || result.data?.id || '';
-
-      const rawCheckoutUrl = result.checkout_url || result.url || result.payment_url;
-
-      if (rawCheckoutUrl) {
-        try {
-          const parsedUrl = new URL(rawCheckoutUrl);
-          const customOrderId =
-            parsedUrl.searchParams.get('checkout[custom][order_id]') ||
-            parsedUrl.searchParams.get('custom_order_id') ||
-            parsedUrl.searchParams.get('order_id');
-          if (customOrderId) {
-            exactOrderId = customOrderId;
-          }
-        } catch (urlErr) {
-          const match = String(rawCheckoutUrl).match(/checkout\[custom\]\[order_id\]=([a-zA-Z0-9_\-]+)/);
-          if (match && match[1]) {
-            exactOrderId = match[1];
-          }
-        }
-      }
-
-      if (!exactOrderId) {
-        exactOrderId = `ORD_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
-      }
-
-      // Sauvegarde dans Supabase rfp_pending si disponible
-      try {
-        if (supabase) {
-          await supabase.from('rfp_pending').upsert({
-            order_id: exactOrderId,
-            cabinet_email: formData.email,
-            client_name: formData.client_name || '',
-            rfp_text: rfpText,
-            procedure_type: formData.marketType || 'mapa',
-            country: formData.country || 'FR',
-            payment_status: 'payment_pending',
-            created_at: new Date().toISOString()
-          }, { onConflict: 'order_id' });
-        }
-      } catch (sbErr) {
-        console.warn('Supabase rfp_pending write warning:', sbErr);
-      }
+      const { dossier_id, client_email, price_id } = result;
+      const finalPriceId = price_id || (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_PADDLE_PRICE_ID;
 
       try {
-        localStorage.setItem('rfp_latest_id', exactOrderId);
-        localStorage.setItem('rfp_order_id', exactOrderId);
+        localStorage.setItem('rfp_latest_id', String(dossier_id));
+        localStorage.setItem('rfp_order_id', String(dossier_id));
       } catch (err) {
         console.warn('LocalStorage save error:', err);
       }
 
-      // Détermination de l'URL finale de paiement Gumroad
-      let targetCheckoutUrl = rawCheckoutUrl;
-
-      // Si l'URL n'est pas spécifiée ou contenait l'ancien lien Lemon Squeezy, on utilise le lien Gumroad officiel
-      if (!targetCheckoutUrl || targetCheckoutUrl.includes('lemonsqueezy.com')) {
-        const envGumroad = (import.meta as any).env?.VITE_GUMROAD_PAYMENT_LINK;
-        const baseGumroad = (typeof envGumroad === 'string' && envGumroad.startsWith('http'))
-          ? envGumroad
-          : 'https://deliverableengine.gumroad.com/l/dev/BETAFREE';
-
-        const delimiter = baseGumroad.includes('?') ? '&' : '?';
-        targetCheckoutUrl = `${baseGumroad}${delimiter}email=${encodeURIComponent(formData.email)}&order_id=${encodeURIComponent(exactOrderId)}`;
+      // B. Ouvre le popup de paiement Paddle officiel
+      const paddle = await getPaddle();
+      if (!paddle || !finalPriceId) {
+        setIsSubmitting(false);
+        setVerificationStatusMessage(null);
+        setStepError(
+          !paddle
+            ? "Le module de paiement Paddle n'est pas encore configuré (VITE_PADDLE_CLIENT_TOKEN manquant)."
+            : "L'identifiant tarifaire Paddle (VITE_PADDLE_PRICE_ID) est manquant."
+        );
+        return;
       }
 
-      setVerificationStatusMessage("✅ Dossier prêt ! Redirection vers la page de paiement sécurisée Gumroad...");
+      setVerificationStatusMessage("✅ Dossier prêt ! Ouverture de la fenêtre de paiement sécurisée Paddle...");
 
-      // Redirection immédiate vers Gumroad
-      window.location.href = targetCheckoutUrl;
-      return;
+      paddle.Checkout.open({
+        items: [{ priceId: finalPriceId, quantity: 1 }],
+        customer: { email: client_email },
+        customData: { dossier_id: String(dossier_id) },
+        settings: {
+          successUrl: `${window.location.origin}/confirmation?dossier_id=${encodeURIComponent(String(dossier_id))}`,
+          displayMode: 'overlay',
+          theme: 'light',
+          locale: 'fr'
+        }
+      });
 
-    } catch (error: any) {
-      console.error("Erreur vérification périmètre:", error);
       setIsSubmitting(false);
       setVerificationStatusMessage(null);
-      const errDetail = error?.message || "Erreur de connexion avec le service de vérification.";
-      setStepError(errDetail);
+    } catch (error) {
+      console.error("Erreur de commande:", error);
+      setIsSubmitting(false);
+      setVerificationStatusMessage(null);
+      setStepError("Une erreur est survenue lors de la préparation du paiement.");
     }
   }
 
@@ -1176,7 +1105,7 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
                         Validation & Envoi du Dossier
                       </h3>
                       <p className="mt-1 text-xs text-slate-400">
-                        Vérifiez vos paramètres avant de déclencher la génération de votre réponse RFP (19 €).
+                        Vérifiez vos paramètres avant de déclencher la génération de votre réponse RFP (29 € HT).
                       </p>
                     </div>
 
@@ -1322,13 +1251,13 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
                         </div>
                         <div className="text-right">
                           <div className="flex items-center gap-2 justify-end">
-                            <span className="text-sm line-through text-slate-500 font-mono">29 €</span>
+                            <span className="text-sm line-through text-slate-500 font-mono">69 €</span>
                             <span className="text-2xl font-bold font-serif-heading text-[#D4AF37]">
-                              19 €
+                              29 € HT
                             </span>
                           </div>
                           <span className="text-[10px] text-slate-400 block font-mono">
-                            TTC · Offre de lancement
+                            Tarif de lancement · 500 premiers dossiers
                           </span>
                         </div>
                       </div>
@@ -1348,7 +1277,7 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
                         </div>
                         <div className="flex items-center gap-2">
                           <Check className="h-3.5 w-3.5 text-[#D4AF37] shrink-0" />
-                          <span>Paiement sécurisé via Gumroad</span>
+                          <span>Paiement sécurisé via Paddle</span>
                         </div>
                       </div>
                     </div>
@@ -1454,7 +1383,7 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
                   </div>
                   <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <span className="text-slate-400">Montant :</span>
-                    <span className="font-bold text-[#D4AF37]">19 € TTC</span>
+                    <span className="font-bold text-[#D4AF37]">29 € HT</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Garantie :</span>
@@ -1502,7 +1431,7 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
                   <button
                     id="btn-payer"
                     type="button"
-                    onClick={() => verifierEtPayer()}
+                    onClick={() => handleCommanderDossier()}
                     disabled={isSubmitting}
                     className={`inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full font-bold text-xs transition-all active:scale-95 cursor-pointer ${
                       retractionWaiverAccepted
@@ -1518,7 +1447,7 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
                     ) : (
                       <>
                         <Lock className="h-3.5 w-3.5" />
-                        <span>Paiement sécurisé via Gumroad — 19 €</span>
+                        <span>Paiement sécurisé via Paddle — 29 € HT</span>
                       </>
                     )}
                   </button>

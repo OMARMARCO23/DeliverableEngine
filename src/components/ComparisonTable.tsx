@@ -17,7 +17,7 @@ export default function ComparisonTable() {
     {
       label: "Structure de proposition RFP",
       chatgpt: { supported: false, text: "Génération libre selon prompt" },
-      deliverable: { supported: true, text: "Trame organisée par sections types (SAD / Conseil)" },
+      deliverable: { supported: true, text: "Dossier complet de 15-18 pages (SAD / Conseil)" },
     },
     {
       label: "Intégration de vos données",
@@ -30,15 +30,15 @@ export default function ComparisonTable() {
       deliverable: { supported: true, text: "Analyse structurée des exigences transmises" },
     },
     {
-      label: "Temps d'obtention de la trame",
+      label: "Temps d'obtention du dossier complet",
       chatgpt: { supported: false, text: "Variable (plusieurs allers-retours nécessaires)" },
-      deliverable: { supported: true, text: "Environ 10 minutes (envoi par e-mail)" },
+      deliverable: { supported: true, text: "10 minutes (envoi par e-mail)" },
       highlight: true,
     },
     {
       label: "Export PDF & Révision",
       chatgpt: { supported: false, text: "Non inclus" },
-      deliverable: { supported: true, text: "Inclus (19 € TTC) avec 1 révision sous 24h" },
+      deliverable: { supported: true, text: "Inclus (29 € HT) avec 1 révision sous 24h" },
     },
   ];
 

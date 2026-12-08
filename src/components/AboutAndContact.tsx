@@ -85,7 +85,7 @@ export default function AboutAndContact({ onOpenGenerate }: AboutAndContactProps
                   <div>
                     <h4 className="font-bold text-[#1B263B]">Tarif unique & Sans engagement</h4>
                     <p className="text-slate-600 text-xs mt-1">
-                      19 € par génération à l'acte, sans abonnement. Votre document est transmis sous 10 minutes, et vous disposez d'une révision sous 24h ouvrées si nécessaire.
+                      29 € HT par génération à l'acte (tarif de lancement au lieu de 69 € réservé aux 500 premiers dossiers), sans abonnement. Votre document est transmis sous 10 minutes, et vous disposez d'une révision sous 24h ouvrées si nécessaire.
                     </p>
                   </div>
                 </div>
@@ -116,7 +116,7 @@ export default function AboutAndContact({ onOpenGenerate }: AboutAndContactProps
                   Une question avant de commander ?
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-300 font-sans leading-relaxed mb-6">
-                  Vous avez un appel d'offres particulier (SAD complexe, critères spécifiques, marché belge) et vous voulez vous assurer de l'adéquation avant vos 19 € ? Écrivez-nous directement.
+                  Vous avez un appel d'offres particulier (SAD complexe, critères spécifiques, marché belge) et vous voulez vous assurer de l'adéquation avant vos 29 € HT ? Écrivez-nous directement.
                 </p>
 
                 {!isSent ? (
@@ -199,7 +199,7 @@ export default function AboutAndContact({ onOpenGenerate }: AboutAndContactProps
                     onClick={onOpenGenerate}
                     className="text-[#B8935A] font-bold underline hover:text-[#d3a968] cursor-pointer ml-1"
                   >
-                    Générer mon dossier maintenant — 19 €
+                    Générer mon dossier maintenant — 29 € HT
                   </button>
                 </p>
               </div>

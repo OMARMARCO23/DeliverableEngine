@@ -189,10 +189,10 @@ export default function LegalModal({ isOpen, initialTab = 'cgv', onClose }: Lega
                   </h4>
                   <div className="space-y-2.5 text-slate-300">
                     <p>
-                      <strong className="text-white">Prix :</strong> Le service est facturé à l'acte, au tarif forfaitaire unitaire indiqué sur la page de commande (ex: 19,00 € TTC).
+                      <strong className="text-white">Prix :</strong> Le service est facturé à l'acte, au tarif forfaitaire unitaire indiqué sur la page de commande (ex: 29,00 € HT).
                     </p>
                     <p>
-                      <strong className="text-white">Paiement :</strong> Le règlement s'effectue comptant et de manière sécurisée par carte bancaire via notre prestataire de paiement Stripe.
+                      <strong className="text-white">Paiement :</strong> Le règlement s'effectue comptant et de manière sécurisée par carte bancaire via notre prestataire de paiement Paddle (Merchant of Record).
                     </p>
                     <p>
                       <strong className="text-white">Livraison numérique :</strong> Dès la confirmation du paiement et du traitement des données par l'orchestrateur, le document généré (au format PDF haute définition) est transmis automatiquement par courrier électronique à l'adresse renseignée par le client dans un délai indicatif inférieur à 10 minutes.
@@ -297,7 +297,7 @@ export default function LegalModal({ isOpen, initialTab = 'cgv', onClose }: Lega
                       <strong className="text-white block font-semibold mb-0.5">
                         Traitement des paiements sécurisés :
                       </strong>
-                      <span>Stripe Payments Europe, Ltd. – 1 Grand Canal Street Lower, Dublin 2, Irlande.</span>
+                      <span>Paddle (Merchant of Record) – Traitement des paiements sécurisés et facturation internationale.</span>
                     </div>
                   </div>
                 </section>

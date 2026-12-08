@@ -9,10 +9,10 @@ import { FileText, ShieldCheck, Globe, Zap } from 'lucide-react';
 
 export default function StatsBar() {
   const stats = [
-    { value: "10 minutes", label: "Trame complète générée par IA", icon: <FileText className="h-4 w-4 text-[#B8935A]" /> },
+    { value: "10 minutes", label: "Dossier complet de 15-18 pages", icon: <FileText className="h-4 w-4 text-[#B8935A]" /> },
     { value: "SAD & Conseil", label: "Marchés publics & prestations intellectuelles", icon: <Zap className="h-4 w-4 text-[#B8935A]" /> },
     { value: "France & Belgique 🇫🇷 🇧🇪", label: "Conforme CCP & Loi marchés publics 2016", icon: <Globe className="h-4 w-4 text-[#B8935A]" /> },
-    { value: "19 € par dossier", label: "Prix unique · Garantie révision 24h offerte", icon: <ShieldCheck className="h-4 w-4 text-[#B8935A]" /> },
+    { value: "29 € HT / dossier", label: "Tarif lancement (au lieu de 69 €) · 500 premiers dossiers", icon: <ShieldCheck className="h-4 w-4 text-[#B8935A]" /> },
   ];
 
   return (

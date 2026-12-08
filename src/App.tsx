@@ -23,6 +23,7 @@ import { RfpFormWizard } from './components/RfpFormWizard';
 import VideoModal from './components/VideoModal';
 import LegalModal, { LegalTab } from './components/LegalModal';
 import MerciPage from './components/MerciPage';
+import { getPaddle } from './lib/paddle';
 
 export default function App() {
   const [urlLocation, setUrlLocation] = useState(() => ({
@@ -38,6 +39,9 @@ export default function App() {
   });
 
   useEffect(() => {
+    // Initialise Paddle une fois au chargement de l'application
+    getPaddle();
+
     const handleUrlChange = () => {
       const currentHash = window.location.hash.toLowerCase();
       setUrlLocation({
@@ -90,13 +94,17 @@ export default function App() {
     });
   };
 
-  // Render Merci Page if URL is /merci, /merci/ or #merci (with or without query parameters)
+  // Render Confirmation / Merci Page if URL is /confirmation, /merci, or #merci
   const isMerci =
+    urlLocation.pathname === '/confirmation' ||
+    urlLocation.pathname.startsWith('/confirmation') ||
     urlLocation.pathname === '/merci' ||
     urlLocation.pathname === '/merci/' ||
     urlLocation.pathname.startsWith('/merci') ||
     urlLocation.hash === '#merci' ||
-    urlLocation.hash.startsWith('#merci');
+    urlLocation.hash.startsWith('#merci') ||
+    urlLocation.hash === '#confirmation' ||
+    urlLocation.hash.startsWith('#confirmation');
 
   if (isMerci) {
     return <MerciPage onGoHome={handleGoHome} />;
@@ -135,7 +143,7 @@ export default function App() {
         {/* 8. Section: Pour qui ? (3 Personas) */}
         <ForWho />
 
-        {/* 9. Section: Tarification (19 €) */}
+        {/* 9. Section: Tarification (29 € HT) */}
         <Pricing onOpenGenerate={handleOpenGenerate} />
 
         {/* 10. Section: À propos du fondateur & Contact */}

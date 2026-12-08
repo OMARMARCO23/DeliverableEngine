@@ -30,7 +30,7 @@ export default function Pricing({ onOpenGenerate, onOpenLegal }: PricingProps) {
             Juste une offre de lancement
           </h2>
           <p className="mt-4 text-slate-600 text-sm sm:text-base font-sans">
-            Aucun abonnement mensuel, aucun engagement. Juste une offre de lancement à 19 € pour obtenir votre dossier de réponse complet prêt à déposer.
+            Aucun abonnement mensuel, aucun engagement. 29 € HT — Tarif de lancement (au lieu de 69 €) réservé aux 500 premiers dossiers pour obtenir votre dossier complet prêt à déposer.
           </p>
         </div>
 
@@ -65,17 +65,17 @@ export default function Pricing({ onOpenGenerate, onOpenLegal }: PricingProps) {
               <div className="my-8 pb-8 border-b border-slate-700/80">
                 <div className="flex items-baseline gap-3.5">
                   <span className="text-2xl sm:text-3xl font-bold font-serif-heading text-slate-400 line-through decoration-slate-400">
-                    29 €
+                    69 €
                   </span>
                   <span className="text-5xl sm:text-6xl font-extrabold font-serif-heading text-[#B8935A]">
-                    19 €
+                    29 € HT
                   </span>
                   <span className="text-slate-300 text-xs sm:text-sm font-sans font-medium">
-                    TTC · Offre de lancement
+                    Tarif de lancement · 500 premiers dossiers
                   </span>
                 </div>
                 <div className="mt-2 text-xs text-slate-400">
-                  Tarif unique de lancement · Dossier complet prêt à déposer sans abonnement.
+                  29 € HT — Tarif de lancement (au lieu de 69 €) réservé aux 500 premiers dossiers · Sans abonnement.
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-300 font-sans">
                   <span className="inline-flex items-center gap-1 bg-slate-800/80 border border-slate-700 px-2 py-0.5 rounded-md text-emerald-400 font-mono">
@@ -84,7 +84,7 @@ export default function Pricing({ onOpenGenerate, onOpenLegal }: PricingProps) {
                   </span>
                   <span className="inline-flex items-center gap-1 bg-slate-800/80 border border-slate-700 px-2 py-0.5 rounded-md text-slate-300 font-medium">
                     <ShieldCheck className="h-3 w-3 text-[#B8935A]" />
-                    Gumroad (Merchant of Record)
+                    Paddle (Merchant of Record)
                   </span>
                   <span className="text-slate-400">· Facture TVA automatique</span>
                 </div>
@@ -142,7 +142,7 @@ export default function Pricing({ onOpenGenerate, onOpenLegal }: PricingProps) {
                 « Une section ne correspond pas à votre appel d'offres ? Nous le révisons ou le régénérons gratuitement sous 24h — sans justification à fournir. »
               </h3>
               <p className="mt-3 text-slate-600 text-xs sm:text-sm font-sans leading-relaxed">
-                <strong>1 révision ou régénération gratuite</strong> est systématiquement incluse avec votre génération à 19 €. Un simple email avec vos remarques déclenche immédiatement l'ajustement par notre équipe.
+                <strong>1 révision ou régénération gratuite</strong> est systématiquement incluse avec votre génération à 29 € HT. Un simple email avec vos remarques déclenche immédiatement l'ajustement par notre équipe.
               </p>
             </div>
           </div>
@@ -155,7 +155,7 @@ export default function Pricing({ onOpenGenerate, onOpenLegal }: PricingProps) {
             </div>
             <div className="flex items-center gap-2">
               <Zap className="h-4 w-4 text-[#B8935A] shrink-0" />
-              <span>Paiement sécurisé via Gumroad</span>
+              <span>Paiement sécurisé via Paddle</span>
             </div>
             <div className="flex items-center gap-2">
               <Globe className="h-4 w-4 text-[#B8935A] shrink-0" />

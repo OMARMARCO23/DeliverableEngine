@@ -517,7 +517,7 @@ export default function DeliverablesShowcase({ onOpenGenerate }: DeliverablesSho
                 onClick={onOpenGenerate}
                 className="w-full sm:w-auto py-2.5 px-5 bg-[#B8935A] hover:bg-[#a17e47] text-[#1B263B] text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Répondre à mon appel d'offres maintenant (19 €)</span>
+                <span>Répondre à mon appel d'offres maintenant (29 € HT)</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             )}

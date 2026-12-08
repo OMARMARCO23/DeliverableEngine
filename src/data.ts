@@ -65,8 +65,8 @@ export const PRICING_DATA: PricingTier[] = [
   {
     id: 'unit',
     name: 'Offre de lancement',
-    price: '19 €',
-    description: 'Tarif de lancement exclusif — sans abonnement ni engagement',
+    price: '29 € HT',
+    description: '29 € HT — Tarif de lancement (au lieu de 69 €) réservé aux 500 premiers dossiers',
     generationsCount: 1,
     features: [
       '1 dossier complet de 15-18 pages généré en 10 min',
@@ -76,9 +76,9 @@ export const PRICING_DATA: PricingTier[] = [
       'Conforme aux exigences des acheteurs publics & privés',
       '1 révision ou régénération gratuite sous 24h incluse',
       'Facture avec TVA téléchargeable automatiquement',
-      'Paiement sécurisé via Gumroad'
+      'Paiement sécurisé via Paddle'
     ],
-    ctaText: "Répondre à mon appel d'offres maintenant (19 €)",
+    ctaText: "Répondre à mon appel d'offres maintenant (29 € HT)",
     recommended: true
   }
 ];

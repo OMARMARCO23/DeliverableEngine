@@ -29,8 +29,8 @@ export default function BeforeAfter() {
 
   const afterPoints = [
     {
-      title: "Trame générée en 10 minutes",
-      desc: "À partir de vos éléments et du cahier des charges, la première version est prête rapidement."
+      title: "Dossier complet généré en 10 minutes",
+      desc: "À partir de vos éléments et du cahier des charges, votre dossier de 15-18 pages est prêt immédiatement."
     },
     {
       title: "Réactivité renforcée",

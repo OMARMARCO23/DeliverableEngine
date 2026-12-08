@@ -41,7 +41,7 @@ export default function Footer({ onOpenGenerate, onOpenLegal }: FooterProps) {
               className="w-full sm:w-auto px-8 py-4 bg-[#B8935A] hover:bg-[#a17e47] text-[#1B263B] font-bold rounded-xl text-sm sm:text-base transition-all shadow-xl active:scale-95 cursor-pointer flex items-center justify-center gap-2"
             >
               <Sparkles className="h-4 w-4 fill-[#1B263B]" />
-              Générer mon dossier maintenant — 19 €
+              Générer mon dossier maintenant — 29 € HT
             </button>
             <a
               href="#apercu"
@@ -59,7 +59,7 @@ export default function Footer({ onOpenGenerate, onOpenLegal }: FooterProps) {
             </span>
             <span className="flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5 text-[#B8935A]" />
-              Paiement sécurisé par carte bancaire (Stripe)
+              Paiement sécurisé par carte bancaire (Paddle)
             </span>
             <span className="flex items-center gap-1.5">
               <Globe className="h-3.5 w-3.5 text-[#B8935A]" />
@@ -114,7 +114,7 @@ export default function Footer({ onOpenGenerate, onOpenLegal }: FooterProps) {
                 <a href="#pour-qui" className="hover:text-white transition-colors">Pour qui ?</a>
               </li>
               <li>
-                <a href="#tarif" className="hover:text-white transition-colors">Offre de lancement (19 €)</a>
+                <a href="#tarif" className="hover:text-white transition-colors">Offre de lancement (29 € HT)</a>
               </li>
               <li>
                 <a href="#a-propos" className="hover:text-white transition-colors">À propos du fondateur</a>

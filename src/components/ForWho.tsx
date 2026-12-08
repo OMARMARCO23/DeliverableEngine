@@ -14,7 +14,7 @@ export default function ForWho() {
       badge: "Indépendants",
       icon: <Briefcase className="h-5 w-5 text-[#B8935A]" />,
       pain: "Vous passez des journées entières à rédiger des mémoires techniques au lieu d'avancer sur vos missions.",
-      gain: "Obtenez une première trame complète et structurée en 10 minutes, prête à être enrichie de votre expertise.",
+      gain: "Obtenez un dossier complet de 15-18 pages prêt à déposer en 10 minutes, structuré et conforme.",
       tag: "Gain de temps"
     },
     {

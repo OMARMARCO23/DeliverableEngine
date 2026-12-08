@@ -25,7 +25,7 @@ export default function HowItWorks() {
       num: "Étape 3",
       title: "PDF reçu en 10 minutes",
       icon: <Mail className="h-8 w-8 text-[#B8935A]" />,
-      desc: "Votre trame complète arrive par email sous 10 min, prête à être enrichie de vos références et tarifs."
+      desc: "Votre mémoire technique complet arrive par email sous 10 min, prêt à être enrichi de vos références et tarifs."
     }
   ];
 
@@ -45,7 +45,7 @@ export default function HowItWorks() {
             Simple. Rapide. Professionnel.
           </h2>
           <p className="mt-4 text-slate-300 text-sm sm:text-base leading-relaxed font-sans">
-            Ne partez plus d'une page blanche : votre trame complète est générée en 10 minutes. Il ne vous reste plus qu'à l'enrichir de vos références et tarifs.
+            Ne partez plus d'une page blanche : votre dossier complet de 15-18 pages est généré en 10 minutes. Il ne vous reste plus qu'à l'enrichir de vos références et tarifs.
           </p>
         </div>
 

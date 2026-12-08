@@ -38,8 +38,9 @@ export default function MerciPage({ onGoHome }: MerciPageProps) {
         const hashParams = new URLSearchParams(hashQueryIndex !== -1 ? window.location.hash.substring(hashQueryIndex) : '');
         const getParam = (key: string) => searchParams.get(key) || hashParams.get(key);
 
-        // 1. Get RFP ID from query params or localStorage
+        // 1. Get Dossier / RFP ID from query params or localStorage
         const rfpId =
+          getParam('dossier_id') ||
           getParam('rfp_id') ||
           getParam('custom_rfp_id') ||
           getParam('checkout[custom][order_id]') ||
@@ -163,7 +164,7 @@ export default function MerciPage({ onGoHome }: MerciPageProps) {
         </h1>
         
         <p className="mt-3 text-slate-600 text-center max-w-lg text-sm sm:text-base">
-          Votre paiement a bien été validé (19 € TTC). Notre moteur IA est déjà en train de rédiger votre réponse à l’appel d’offres.
+          Votre paiement a bien été validé (29 € HT). Notre moteur IA est déjà en train de rédiger votre réponse à l’appel d’offres.
         </p>
 
         {/* Live Status Badge */}

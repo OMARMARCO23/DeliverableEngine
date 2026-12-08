@@ -82,7 +82,7 @@ export default function Header({ onOpenGenerate }: HeaderProps) {
               <Sparkles className="h-3 w-3 text-[#B8935A]" />
               <span>Générer</span>
               <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-[#B8935A]">
-                19 €
+                29 € HT
               </span>
             </button>
 
@@ -132,7 +132,7 @@ export default function Header({ onOpenGenerate }: HeaderProps) {
                 className="w-full flex items-center justify-center gap-2 rounded-2xl bg-[#1B263B] py-3 text-xs font-bold text-white shadow-sm"
               >
                 <Sparkles className="h-3.5 w-3.5 text-[#B8935A]" />
-                Générer mon dossier maintenant — 19 €
+                Générer mon dossier maintenant — 29 € HT
               </button>
             </div>
           </motion.div>

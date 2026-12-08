@@ -58,7 +58,7 @@ export default function Hero({ onOpenGenerate }: HeroProps) {
               className="inline-flex items-center gap-2 self-start rounded-full bg-[#B8935A]/10 border border-[#B8935A]/30 px-3.5 py-1 text-xs font-semibold text-[#D4AF37] mb-6 shadow-xs"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Génération instantanée · 19 € en offre de lancement · Sans engagement</span>
+              <span>29 € HT — Tarif de lancement (au lieu de 69 €) · 500 premiers dossiers</span>
             </motion.div>
 
             {/* Headline */}
@@ -124,7 +124,7 @@ export default function Hero({ onOpenGenerate }: HeroProps) {
                 className="group inline-flex items-center justify-center gap-3 rounded-full bg-[#B8935A] hover:bg-[#c49f64] px-7 py-3.5 text-sm sm:text-base font-bold text-[#0D1522] shadow-xl shadow-[#B8935A]/20 transition-all duration-200 active:scale-98 cursor-pointer"
               >
                 <Zap className="h-4 w-4 fill-current" />
-                <span>Générer mon dossier maintenant — 19 €</span>
+                <span>Générer mon dossier maintenant — 29 € HT</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </button>
 
@@ -135,7 +135,7 @@ export default function Hero({ onOpenGenerate }: HeroProps) {
                 </span>
                 <span className="flex items-center gap-1 bg-slate-900/60 border border-slate-800 px-2.5 py-1 rounded-full">
                   <Lock className="h-3.5 w-3.5 text-[#D4AF37]" />
-                  Paiement sécurisé via Gumroad
+                  Paiement sécurisé via Paddle
                 </span>
                 <span className="flex items-center gap-1 bg-slate-900/60 border border-slate-800 px-2.5 py-1 rounded-full">
                   <Globe className="h-3.5 w-3.5 text-[#D4AF37]" />
@@ -174,7 +174,7 @@ export default function Hero({ onOpenGenerate }: HeroProps) {
                 </div>
 
                 <span className="inline-flex items-center rounded-full bg-[#B8935A]/15 border border-[#B8935A]/30 px-2.5 py-0.5 text-[11px] font-mono font-bold text-[#D4AF37]">
-                  19 €
+                  29 € HT
                 </span>
               </div>
 
@@ -277,7 +277,7 @@ export default function Hero({ onOpenGenerate }: HeroProps) {
                   className="w-full py-3 px-4 rounded-2xl bg-[#B8935A] hover:bg-[#c49f64] text-[#0D1522] font-bold text-xs shadow-lg transition-all duration-150 active:scale-98 cursor-pointer flex items-center justify-center gap-2"
                 >
                   <Sparkles className="h-3.5 w-3.5 fill-current" />
-                  <span>Recevoir mon mémoire technique en 10 min — 19 €</span>
+                  <span>Recevoir mon mémoire technique en 10 min — 29 € HT</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </form>
