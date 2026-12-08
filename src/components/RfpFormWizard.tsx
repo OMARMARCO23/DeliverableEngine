@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { getPaddle } from '../lib/paddle';
+import { supabase } from '../lib/supabase';
 import {
   X,
   FileText,
@@ -101,6 +102,138 @@ const STEPS = [
   { step: 4, title: 'Équipe', short: 'Équipe' },
   { step: 5, title: 'Validation', short: '29 € HT' }
 ];
+
+// 1. Vérification anti-BTP / Fournitures en local (Zéro serveur nécessaire)
+export function verifierPerimetreLocal(texte: string): { ok: boolean; raison?: string } {
+  const t = String(texte || '').toLowerCase();
+
+  const btp = [
+    'travaux btp', 'gros oeuvre', 'gros œuvre', 'terrassement', 'maçonnerie',
+    'échafaudage', 'charpente', 'couverture', 'menuiserie', 'enrobé',
+    'voirie', 'vrd', 'démolition', 'ravalement', 'chantier'
+  ];
+  const fournitures = [
+    'fournitures scolaires', 'fournitures de bureau', 'achat de denrées',
+    'matériel', 'quincaillerie', 'consommables'
+  ];
+  const services = [
+    'gardiennage', 'nettoyage', 'surveillance', 'sécurité physique',
+    'déchets', 'espaces verts'
+  ];
+
+  if (btp.some((k) => t.includes(k))) {
+    return { ok: false, raison: 'Ce dossier relève de travaux BTP/Gros œuvre, hors périmètre du conseil.' };
+  }
+  if (fournitures.some((k) => t.includes(k))) {
+    return { ok: false, raison: "Ce dossier relève d'achats de fournitures/matériel, hors périmètre." };
+  }
+  if (services.some((k) => t.includes(k))) {
+    return { ok: false, raison: 'Ce dossier relève de services opérationnels physiques, hors périmètre.' };
+  }
+
+  return { ok: true };
+}
+
+// 2. Création du dossier dans Supabase et ouverture Paddle
+export async function lancerCommandeEtPaiement(
+  formDataInput: {
+    email: string;
+    cahierDesCharges: string;
+    nomCabinet?: string;
+    typeProcedure?: string;
+    positionnement?: string;
+    objectifStrategique?: string;
+    mentionsAdmin?: unknown;
+    tjmMoyen?: string | number | null;
+    grilleTarifaire?: unknown;
+    profilsIntervenants?: unknown[];
+    references?: unknown[];
+    pays?: string;
+  },
+  paddleInstance: Awaited<ReturnType<typeof getPaddle>>,
+  onError?: (msg: string) => void
+): Promise<{ ok: boolean; dossierId?: string; outOfScopeReason?: string }> {
+  // A. Vérification de périmètre
+  const check = verifierPerimetreLocal(formDataInput.cahierDesCharges || '');
+  if (!check.ok) {
+    return { ok: false, outOfScopeReason: check.raison };
+  }
+
+  if (!supabase) {
+    const msg = 'Configuration Supabase manquante (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY).';
+    onError?.(msg);
+    return { ok: false };
+  }
+
+  const cleanEmail = formDataInput.email.trim().toLowerCase();
+
+  // B. Insertion directe dans Supabase (Statut: 'EN_ATTENTE_PAIEMENT')
+  const { data: dossier, error } = await supabase
+    .from('dossiers')
+    .insert({
+      client_email: cleanEmail,
+      statut: 'EN_ATTENTE_PAIEMENT',
+      profil_candidat: {
+        nom_cabinet: formDataInput.nomCabinet || 'Cabinet Conseil',
+        type_procedure: formDataInput.typeProcedure || 'MAPA',
+        positionnement: formDataInput.positionnement || '',
+        objectif_strategique: formDataInput.objectifStrategique || 'gagner',
+        mentions_admin: formDataInput.mentionsAdmin || {},
+        tjm_moyen: Number(formDataInput.tjmMoyen) || 950,
+        grille_tjm: formDataInput.grilleTarifaire || {},
+        equipe: formDataInput.profilsIntervenants || [],
+        references: formDataInput.references || []
+      },
+      dce_raw: {
+        rc: formDataInput.cahierDesCharges,
+        cctp: formDataInput.cahierDesCharges,
+        ccap: formDataInput.cahierDesCharges,
+        juridiction: formDataInput.pays || 'FR'
+      }
+    })
+    .select('id')
+    .single();
+
+  if (error || !dossier) {
+    console.error('Erreur Supabase:', error);
+    onError?.("Impossible d'enregistrer la demande. Vérifiez votre connexion.");
+    return { ok: false };
+  }
+
+  const dossierId = String(dossier.id);
+
+  try {
+    localStorage.setItem('rfp_latest_id', dossierId);
+    localStorage.setItem('rfp_order_id', dossierId);
+  } catch (err) {
+    console.warn('LocalStorage save error:', err);
+  }
+
+  const priceId = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_PADDLE_PRICE_ID;
+
+  // C. Ouverture immédiate du Checkout Paddle
+  if (paddleInstance && priceId) {
+    paddleInstance.Checkout.open({
+      items: [{ priceId, quantity: 1 }],
+      customer: { email: cleanEmail },
+      customData: { dossier_id: dossierId },
+      settings: {
+        successUrl: `${window.location.origin}/confirmation?dossier_id=${encodeURIComponent(dossierId)}`,
+        displayMode: 'overlay',
+        theme: 'light',
+        locale: 'fr'
+      }
+    });
+    return { ok: true, dossierId };
+  }
+
+  onError?.(
+    !paddleInstance
+      ? 'Le module de paiement Paddle est en cours de chargement, réessayez dans 2 secondes.'
+      : "L'identifiant tarifaire Paddle (VITE_PADDLE_PRICE_ID) est manquant."
+  );
+  return { ok: false, dossierId };
+}
 
 export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: RfpFormWizardProps) {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
@@ -316,7 +449,7 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
   };
 
   // ═══════════════════════════════════════════════════
-  // FONCTION : Vérifier le périmètre, créer le dossier & ouvrir Paddle Checkout
+  // FONCTION : Vérifier le périmètre en local, insérer dans Supabase & ouvrir Paddle
   // ═══════════════════════════════════════════════════
   async function handleCommanderDossier() {
     if (!formData.email.trim() || !formData.email.includes('@')) {
@@ -359,114 +492,58 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
     };
 
     try {
-      // 1. Vérification du périmètre côté serveur (anti BTP / Fournitures)
-      const perimRes = await fetch('/api/check-perimeter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rfp_text: rfpText })
-      });
-
-      if (perimRes.ok) {
-        const perimData = await perimRes.json().catch(() => ({}));
-        if (perimData.status === 'HORS_PERIMETRE' || perimData.status === 'REJET' || perimData.eligible === false) {
-          setIsSubmitting(false);
-          setVerificationStatusMessage(null);
-          const motif = perimData.raison || perimData.message || "Cet appel d'offres ne relève pas de notre périmètre pris en charge (AMO, SAD, Conseil).";
-
-          setPerimeterRejection({
-            raison: motif,
-            categoriesAcceptees: [
-              "Marchés Publics MAPA & Prestations intellectuelles",
-              "AMO & Conseil stratégique",
-              "Candidatures SAD (référencement)",
-              "Propositions conseil privé"
-            ]
-          });
-
-          setStepError(`⚠️ Consultation hors périmètre : ${motif}`);
-          setCurrentStep(1);
-
-          setTimeout(() => {
-            const textarea = document.getElementById('rfp-text');
-            if (textarea) {
-              textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              textarea.focus();
-            }
-          }, 120);
-          return;
-        }
-      }
-
-      // A. Envoi des données au backend pour créer le dossier en attente de paiement
-      const checkoutPayload = {
-        email: formData.email.trim(),
-        cahier_des_charges: rfpText,
-        nom_cabinet: formData.client_name,
-        type_procedure: formData.marketType || 'MAPA',
-        positionnement: formData.positioning,
-        objectif_strategique: formData.objective === 'autre' ? formData.other_objective : formData.objective,
-        mentions_admin: JSON.stringify(formData.advancedOptions || {}),
-        tjm_directeur: parseTjm(formData.tjmRates.missionDirector),
-        tjm_senior: parseTjm(formData.tjmRates.seniorConsultant),
-        tjm_consultant: parseTjm(formData.tjmRates.functionalConsultant),
-        tjm_data_ia: parseTjm(formData.tjmRates.dataExpert),
-        tjm_cyber: parseTjm(formData.tjmRates.cyberExpert),
-        tjm_change: parseTjm(formData.tjmRates.changeManagementExpert),
-        profils_equipe: formData.teamMembers,
-        references_clients: formData.references,
-        juridiction: formData.country || 'FR'
-      };
-
-      const response = await fetch('/api/create-dossier-checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(checkoutPayload)
-      });
-
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.success) {
-        setIsSubmitting(false);
-        setVerificationStatusMessage(null);
-        setStepError(`Erreur: ${result.error || "Impossible de préparer le dossier."}`);
-        return;
-      }
-
-      const { dossier_id, client_email, price_id } = result;
-      const finalPriceId = price_id || (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_PADDLE_PRICE_ID;
-
-      try {
-        localStorage.setItem('rfp_latest_id', String(dossier_id));
-        localStorage.setItem('rfp_order_id', String(dossier_id));
-      } catch (err) {
-        console.warn('LocalStorage save error:', err);
-      }
-
-      // B. Ouvre le popup de paiement Paddle officiel
       const paddle = await getPaddle();
-      if (!paddle || !finalPriceId) {
-        setIsSubmitting(false);
-        setVerificationStatusMessage(null);
-        setStepError(
-          !paddle
-            ? "Le module de paiement Paddle n'est pas encore configuré (VITE_PADDLE_CLIENT_TOKEN manquant)."
-            : "L'identifiant tarifaire Paddle (VITE_PADDLE_PRICE_ID) est manquant."
-        );
-        return;
+      const tjmValues = [
+        parseTjm(formData.tjmRates.missionDirector),
+        parseTjm(formData.tjmRates.seniorConsultant),
+        parseTjm(formData.tjmRates.functionalConsultant),
+        parseTjm(formData.tjmRates.dataExpert),
+        parseTjm(formData.tjmRates.cyberExpert),
+        parseTjm(formData.tjmRates.changeManagementExpert)
+      ].filter((v): v is number => v !== null);
+      const tjmMoyen = tjmValues.length
+        ? Math.round(tjmValues.reduce((sum, v) => sum + v, 0) / tjmValues.length)
+        : 950;
+
+      const outcome = await lancerCommandeEtPaiement(
+        {
+          email: formData.email,
+          cahierDesCharges: rfpText,
+          nomCabinet: formData.client_name,
+          typeProcedure: formData.marketType || 'MAPA',
+          positionnement: formData.positioning,
+          objectifStrategique: formData.objective === 'autre' ? formData.other_objective : formData.objective,
+          mentionsAdmin: formData.advancedOptions,
+          tjmMoyen,
+          grilleTarifaire: formData.tjmRates,
+          profilsIntervenants: formData.teamMembers,
+          references: formData.references,
+          pays: formData.country || 'FR'
+        },
+        paddle,
+        (errMsg) => setStepError(errMsg)
+      );
+
+      if (outcome.outOfScopeReason) {
+        setPerimeterRejection({
+          raison: outcome.outOfScopeReason,
+          categoriesAcceptees: [
+            "Marchés Publics MAPA & Prestations intellectuelles",
+            "AMO & Conseil stratégique",
+            "Candidatures SAD (référencement)",
+            "Propositions conseil privé"
+          ]
+        });
+        setStepError(`⚠️ Consultation hors périmètre : ${outcome.outOfScopeReason}`);
+        setCurrentStep(1);
+        setTimeout(() => {
+          const textarea = document.getElementById('rfp-text');
+          if (textarea) {
+            textarea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            textarea.focus();
+          }
+        }, 120);
       }
-
-      setVerificationStatusMessage("✅ Dossier prêt ! Ouverture de la fenêtre de paiement sécurisée Paddle...");
-
-      paddle.Checkout.open({
-        items: [{ priceId: finalPriceId, quantity: 1 }],
-        customer: { email: client_email },
-        customData: { dossier_id: String(dossier_id) },
-        settings: {
-          successUrl: `${window.location.origin}/confirmation?dossier_id=${encodeURIComponent(String(dossier_id))}`,
-          displayMode: 'overlay',
-          theme: 'light',
-          locale: 'fr'
-        }
-      });
 
       setIsSubmitting(false);
       setVerificationStatusMessage(null);
