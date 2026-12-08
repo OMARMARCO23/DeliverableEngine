@@ -1419,18 +1419,26 @@ export function RfpFormWizard({ isOpen, onClose, initialData, onOpenLegal }: Rfp
                         <span>·</span>
                         <button
                           type="button"
-                          onClick={() => onOpenLegal && onOpenLegal('mentions')}
-                          className="hover:text-[#D4AF37] underline cursor-pointer"
-                        >
-                          Mentions Légales (LCEN)
-                        </button>
-                        <span>·</span>
-                        <button
-                          type="button"
                           onClick={() => onOpenLegal && onOpenLegal('confidentialite')}
                           className="hover:text-[#D4AF37] underline cursor-pointer"
                         >
                           Confidentialité & RGPD
+                        </button>
+                        <span>·</span>
+                        <button
+                          type="button"
+                          onClick={() => onOpenLegal && onOpenLegal('refund')}
+                          className="hover:text-[#D4AF37] underline cursor-pointer"
+                        >
+                          Politique de Remboursement
+                        </button>
+                        <span>·</span>
+                        <button
+                          type="button"
+                          onClick={() => onOpenLegal && onOpenLegal('mentions')}
+                          className="hover:text-[#D4AF37] underline cursor-pointer"
+                        >
+                          Mentions Légales (LCEN)
                         </button>
                       </div>
                     </div>
