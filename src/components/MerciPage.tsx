@@ -74,31 +74,26 @@ export default function MerciPage({ onGoHome }: MerciPageProps) {
           }
         }
 
-        // 4. Update Supabase Database payment_status to 'PAID' in rfp_pending
-        if (supabase) {
-          const updatePayload: Record<string, unknown> = {
-            payment_status: 'PAID',
-            processing_status: 'processing',
-            updated_at: new Date().toISOString()
-          };
+        // Récupération de l'identifiant du dossier depuis l'URL (?dossier_id=... ou custom_data)
+const urlParams = new URLSearchParams(window.location.search);
+const dossierId = urlParams.get('dossier_id') || rfpId;
 
-          try {
-            // Mise à jour par ID ou order_id si présent
-            if (rfpId) {
-              const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rfpId);
-              if (isUuid) {
-                await supabase
-                  .from('rfp_pending')
-                  .update(updatePayload)
-                  .or(`id.eq.${rfpId},order_id.eq.${rfpId}`);
-              } else {
-                await supabase
-                  .from('rfp_pending')
-                  .update(updatePayload)
-                  .eq('order_id', rfpId);
-              }
-            }
+// Optionnel : On vérifie juste en LECTURE que le dossier existe bien dans la nouvelle table
+if (dossierId) {
+  try {
+    const { data: dossierData, error } = await supabase
+      .from('dossiers')
+      .select('id, client_email, statut')
+      .eq('id', dossierId)
+      .single();
 
+    if (!error && dossierData) {
+      console.log("[Confirmation] Dossier confirmé en base :", dossierData.id);
+    }
+  } catch (err) {
+    console.warn("[Confirmation] Lecture statut :", err);
+  }
+}
             // Mise à jour par email cabinet_email
             const targetEmail = (email || (storedData.cabinet_email as string) || (storedData.email as string) || '').trim();
             if (targetEmail) {
