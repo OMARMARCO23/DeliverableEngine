@@ -2,13 +2,11 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Mail,
   Clock,
-  FileCheck,
   ArrowLeft,
   Sparkles,
   ShieldCheck,
@@ -30,84 +28,51 @@ export default function MerciPage({ onGoHome }: MerciPageProps) {
   useEffect(() => {
     async function processOrderConfirmation() {
       try {
-        const envMeta = (import.meta as unknown as { env?: Record<string, string> }).env;
-
-        // Support both search parameters (?...) and hash parameters (#merci?...)
+        // Support pour paramètres standards (?...) et hash (#merci?...)
         const searchParams = new URLSearchParams(window.location.search);
         const hashQueryIndex = window.location.hash.indexOf('?');
         const hashParams = new URLSearchParams(hashQueryIndex !== -1 ? window.location.hash.substring(hashQueryIndex) : '');
         const getParam = (key: string) => searchParams.get(key) || hashParams.get(key);
 
-        // 1. Get Dossier / RFP ID from query params or localStorage
-        const rfpId =
+        // 1. Récupération de l'identifiant du dossier
+        const dossierId =
           getParam('dossier_id') ||
           getParam('rfp_id') ||
-          getParam('custom_rfp_id') ||
-          getParam('checkout[custom][order_id]') ||
-          getParam('checkout[custom][rfp_id]') ||
           getParam('order_id') ||
           localStorage.getItem('rfp_latest_id');
 
-        // 2. Get email from query params or localStorage
+        // 2. Récupération de l'e-mail client
         const email =
           getParam('email') ||
           getParam('checkout[email]') ||
           localStorage.getItem('rfp_latest_email') ||
           '';
 
-        setUserEmail(email);
-
-        // 3. Get RFP form data stored in localStorage
-        let storedData: Record<string, unknown> = {};
-        try {
-          const raw = localStorage.getItem('rfp_latest_data');
-          if (raw) storedData = JSON.parse(raw);
-        } catch (e) {
-          console.warn('LocalStorage parse error:', e);
+        if (email) {
+          setUserEmail(email);
         }
 
-        // Fallback supplémentaire direct si rfp_text a été sauvé isolément
-        if (!storedData.rfp_text) {
-          const directRfpText = localStorage.getItem('rfp_text');
-          if (directRfpText) {
-            storedData.rfp_text = directRfpText;
-          }
-        }
+        // 3. Vérification de confirmation dans la table 'dossiers'
+        if (dossierId) {
+          try {
+            const { data: dossierData } = await supabase
+              .from('dossiers')
+              .select('id, client_email, statut')
+              .eq('id', dossierId)
+              .single();
 
-        // Récupération de l'identifiant du dossier depuis l'URL (?dossier_id=... ou custom_data)
-const urlParams = new URLSearchParams(window.location.search);
-const dossierId = urlParams.get('dossier_id') || rfpId;
-
-// Optionnel : On vérifie juste en LECTURE que le dossier existe bien dans la nouvelle table
-if (dossierId) {
-  try {
-    const { data: dossierData, error } = await supabase
-      .from('dossiers')
-      .select('id, client_email, statut')
-      .eq('id', dossierId)
-      .single();
-
-    if (!error && dossierData) {
-      console.log("[Confirmation] Dossier confirmé en base :", dossierData.id);
-    }
-  } catch (err) {
-    console.warn("[Confirmation] Lecture statut :", err);
-  }
-}
-            // Mise à jour par email cabinet_email
-            const targetEmail = (email || (storedData.cabinet_email as string) || (storedData.email as string) || '').trim();
-            if (targetEmail) {
-              await supabase
-                .from('rfp_pending')
-                .update(updatePayload)
-                .eq('cabinet_email', targetEmail);
+            if (dossierData) {
+              console.log('[Confirmation] Dossier actif en base :', dossierData.id);
+              if (!email && dossierData.client_email) {
+                setUserEmail(dossierData.client_email);
+              }
             }
-          } catch (err: unknown) {
-            console.warn('Supabase rfp_pending update notice:', err instanceof Error ? err.message : err);
+          } catch (sbErr) {
+            console.warn('[Confirmation] Notice lecture statut :', sbErr);
           }
         }
 
-        // 5. Payment platform triggers n8n directly via its official webhook (no duplicate frontend trigger)
+        // 4. Succès visuel : Paddle déclenche directement n8n via son webhook
         setSyncStatus('success');
       } catch (err) {
         console.error('Error during order confirmation processing:', err);
@@ -131,7 +96,6 @@ if (dossierId) {
               Deliverable<span className="text-[#B8935A]">Engine</span>
             </span>
           </div>
-
           <button
             onClick={onGoHome}
             className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-800 border border-slate-700 px-3.5 py-1.5 rounded-xl transition-all cursor-pointer"
@@ -148,16 +112,14 @@ if (dossierId) {
         <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center border-4 border-emerald-200 shadow-xl mb-6">
           <CheckCircle2 className="h-12 w-12" />
         </div>
-
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#B8935A]/15 text-[#B8935A] border border-[#B8935A]/30 text-xs font-bold mb-4 font-mono">
           <Sparkles className="h-3.5 w-3.5" />
           Paiement confirmé · Commande validée
         </div>
-
         <h1 className="font-serif-heading text-3xl sm:text-4xl font-extrabold text-[#1B263B] text-center tracking-tight">
           Merci pour votre confiance !
         </h1>
-        
+
         <p className="mt-3 text-slate-600 text-center max-w-lg text-sm sm:text-base">
           Votre paiement a bien été validé (29 € HT). Notre moteur IA est déjà en train de rédiger votre réponse à l’appel d’offres.
         </p>
@@ -198,7 +160,6 @@ if (dossierId) {
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">
               Que se passe-t-il actuellement ?
             </h4>
-
             <div className="space-y-4 text-xs sm:text-sm">
               <div className="flex items-start gap-3.5">
                 <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center shrink-0 text-xs font-mono">
@@ -211,7 +172,6 @@ if (dossierId) {
                   </p>
                 </div>
               </div>
-
               <div className="flex items-start gap-3.5">
                 <div className="w-6 h-6 rounded-full bg-[#B8935A]/20 text-[#B8935A] font-bold flex items-center justify-center shrink-0 text-xs font-mono">
                   2
@@ -223,7 +183,6 @@ if (dossierId) {
                   </p>
                 </div>
               </div>
-
               <div className="flex items-start gap-3.5">
                 <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-500 font-bold flex items-center justify-center shrink-0 text-xs font-mono">
                   3
